@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperCheck</title>
+    <link rel="stylesheet" href="paper.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>PaperCheck</h1>
+        <p>AI-powered answer sheet checking</p>
+    </header>
+
+    <main>
+        <section class="upload-box">
+    <h2>1. Upload Question Paper</h2>
+    <input type="file" id="questionPaper">
+</section>
+
+        <section class="upload-box">
+            <h2>1. Upload Answer Key</h2>
+            <p>Upload the correct answers or marking scheme.</p>
+            <input type="file" id="answerKey">
+            <button id="keyOcrBtn" type="button">Read Answer Key</button>
+        </section>
+
+        <section class="upload-box">
+            <h2>2. Upload Student Answer Sheet</h2>
+            <p>You can select multiple page photographs.</p>
+            <input type="file" id="answerSheet">                    
+        </section>
+
+<section class="upload-box">
+    <h2>3. Marking Scheme</h2>
+
+    <label for="totalMarks">Total marks:</label>
+
+    <input
+        type="number"
+        id="totalMarks"
+        placeholder="Example: 50"
+        min="1"
+    >
+
+    <label for="gradingMode">Checking mode:</label>
+
+    <select id="gradingMode">
+        <option value="objective">Objective</option>
+        <option value="subjective">Subjective</option>
+        <option value="mixed">Mixed</option>
+    </select>
+</section>
+
+        <button id="checkBtn">Check Answers</button>
+
+        <section id="result">
+            <h2>Results will appear here</h2>
+        </section>
+        <section id="photoReview">
+    <h2>Answer Sheet Review</h2>
+    <div id="answerPhotos"></div>
+</section>
+
+<button id="testGemini">Test Gemini AI</button>
+<p id="geminiResult"></p>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="paper.js"></script>
+
+</body>
+</html>
+
