@@ -17,20 +17,22 @@
     <main>
         <section class="upload-box">
     <h2>1. Upload Question Paper</h2>
-    <input type="file" id="questionPaper">
+    <input type="file" id="questionPaper" accept="image/*" multiple>
 </section>
 
         <section class="upload-box">
             <h2>1. Upload Answer Key</h2>
             <p>Upload the correct answers or marking scheme.</p>
-            <input type="file" id="answerKey">
+            <input type="file" id="answerKey" accept="image/*" multiple>
+
+
             <button id="keyOcrBtn" type="button">Read Answer Key</button>
         </section>
 
         <section class="upload-box">
             <h2>2. Upload Student Answer Sheet</h2>
             <p>You can select multiple page photographs.</p>
-            <input type="file" id="answerSheet">                    
+            <input type="file" id="answerSheet" accept="image/*,.zip" multiple>                    
         </section>
 
 <section class="upload-box">
@@ -72,4 +74,5 @@
 
 </body>
 </html>
+
 
