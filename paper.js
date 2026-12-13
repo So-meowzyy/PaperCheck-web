@@ -1,4 +1,4 @@
-
+0
 const answerKey = document.getElementById("answerKey");
 const questionPaper = document.getElementById("questionPaper");
 const answerSheet = document.getElementById("answerSheet");
