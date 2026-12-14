@@ -1,4 +1,4 @@
-0
+
 const answerKey = document.getElementById("answerKey");
 const questionPaper = document.getElementById("questionPaper");
 const answerSheet = document.getElementById("answerSheet");
@@ -72,8 +72,13 @@ checkBtn.addEventListener("click", async function() {
 
     const formData = new FormData();
 
-    formData.append("answerKey", answerKey.files[0]);
-    formData.append("questionPaper", questionPaper.files[0]);
+    for (let file of answerKey.files) {
+    formData.append("answerKey", file);
+}
+
+for (let file of questionPaper.files) {
+    formData.append("questionPaper", file);
+}
 
     const studentFiles = [];
 
@@ -119,7 +124,7 @@ for (let file of studentFiles) {
 
     try {
         const response = await fetch(
-            "http://127.0.0.1:5000/upload",
+            "https://papercheck-backend.onrender.com/upload",
             {
                 method: "POST",
                 body: formData
@@ -131,66 +136,41 @@ for (let file of studentFiles) {
         if (!response.ok) {
             throw new Error(data.error || "Upload failed");
         }
-        checkBtn.textContent = "Reading question paper...";
+        checkBtn.textContent = "Preparing documents for Gemini...";
 
-const questionText = await Tesseract.recognize(
-    questionPaper.files[0],
-    "eng"
-);
-
-checkBtn.textContent = "Reading answer key...";
-
-const keyText = await Tesseract.recognize(
-    answerKey.files[0],
-    "eng"
-);
-
-let studentText = "";
-
-for (let i = 0; i < studentFiles.length; i++) {
-    checkBtn.textContent =
-        `Reading student page ${i + 1}...`;
-
-    const page = await Tesseract.recognize(
-        studentFiles[i],
-        "eng"
-    );
-
-    studentText +=
-        `\n--- Page ${i + 1} ---\n` +
-        page.data.text;
-}
-    result.innerHTML = "<h2>OCR Extraction Complete</h2>";
-
-function showText(title, text) {
-    const heading = document.createElement("h3");
-    heading.textContent = title;
-
-    const output = document.createElement("pre");
-    output.style.whiteSpace = "pre-wrap";
-    output.textContent = text;
-
-    result.appendChild(heading);
-    result.appendChild(output);
-}
-
-showText("Question Paper", questionText.data.text);
-showText("Answer Key", keyText.data.text);
-showText("Student Answers", studentText);
+result.innerHTML = "<h2>Preparing documents...</h2>";
 
 const gradingPrompt = `
 You are a strict but fair examination evaluator.
 
 TOTAL MARKS: ${document.getElementById("totalMarks").value}
 
-QUESTION PAPER:
-${questionText.data.text}
 
-TEACHER'S ANSWER KEY:
-${keyText.data.text}
+DOCUMENT READING INSTRUCTIONS:
 
-STUDENT'S ANSWERS:
-${studentText}
+The attached images are provided in this exact order:
+
+1. Question paper pages: The first ${questionPaper.files.length} images.
+2. Teacher's answer key pages: The next ${answerKey.files.length} images.
+3. Student answer sheets: All remaining images, in page order.
+
+Read ALL pages of the question paper together.
+Do not ignore later pages.
+
+Identify every question, sub-question and its maximum marks.
+
+Next, read ALL pages of the teacher's answer key together.
+Use them as the primary reference for evaluating answers.
+
+Finally, read ALL student answer-sheet pages in order.
+Match each answer to its corresponding question, even when
+the answer continues onto another page.
+
+Do not confuse question-paper or answer-key pages with
+student answer sheets.
+
+If any text is unclear, do not guess. Mark it for review.
+
 
 IMPORTANT GRADING RULES:
 
@@ -249,18 +229,90 @@ Use exactly this structure:
 `;
 
 
+const allFiles = [
+    ...questionPaper.files,
+    ...answerKey.files,
+    ...studentFiles
+];
+
+const images = await Promise.all(
+    allFiles.map(file => {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+
+            img.onload = () => {
+                const maxSize = 1800;
+
+                const scale = Math.min(
+                    1,
+                    maxSize / Math.max(img.width, img.height)
+                );
+
+                const canvas = document.createElement("canvas");
+
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+
+                const ctx = canvas.getContext("2d");
+
+                ctx.drawImage(
+                    img, 0, 0,
+                    canvas.width, canvas.height
+                );
+
+                canvas.toBlob(blob => {
+                    URL.revokeObjectURL(url);
+
+                    if (!blob) {
+                        reject(new Error("Image compression failed"));
+                        return;
+                    }
+
+                    const reader = new FileReader();
+
+                    reader.onload = () => {
+                        resolve({
+                            mime_type: "image/jpeg",
+                            data: reader.result.split(",")[1]
+                        });
+                    };
+
+                    reader.onerror = () => reject(reader.error);
+
+                    reader.readAsDataURL(blob);
+
+                }, "image/jpeg", 0.82);
+            };
+
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error("Could not load image"));
+            };
+
+            img.src = url;
+        });
+    })
+);
+
+
+
+                    
+            
+
 const gradingResponse = await fetch(
-    "http://127.0.0.1:5000/ask-gemini",
+    "https://papercheck-backend.onrender.com/ask-gemini",
     {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            prompt: gradingPrompt
-                        })
-        }
-    );
+            prompt: gradingPrompt,
+            images: images
+        })
+    }
+);
  const gradingData = await gradingResponse.json();
 
 if (!gradingResponse.ok) {
@@ -289,20 +341,33 @@ const totalPossible = gradingResult.results.reduce(
 gradingResult.total_awarded = totalAwarded;
 gradingResult.total_possible = totalPossible;
 
-showText(
-    "Final Marks",
-    totalAwarded + "/" + totalPossible
-);showText(
-    "Question-wise Results",
-    gradingResult.results.map(item =>
-        item.question +
-        (item.part ? item.part : "") +
-        ": " + item.marks_awarded +
-        "/" + item.maximum_marks +
-        " - " + item.status +
-        "\n" + item.reason
-    ).join("\n\n")
-);
+result.innerHTML = "";
+
+const marksHeading = document.createElement("h2");
+marksHeading.textContent =
+    "Final Marks: " + totalAwarded + "/" + totalPossible;
+
+result.appendChild(marksHeading);
+
+const resultsHeading = document.createElement("h3");
+resultsHeading.textContent = "Question-wise Results";
+
+result.appendChild(resultsHeading);
+
+const resultsOutput = document.createElement("pre");
+
+resultsOutput.style.whiteSpace = "pre-wrap";
+
+resultsOutput.textContent = gradingResult.results.map(item =>
+    item.question +
+    (item.part ? item.part : "") +
+    ": " + item.marks_awarded +
+    "/" + item.maximum_marks +
+    " - " + item.status +
+    "\n" + item.reason
+).join("\n\n");
+
+result.appendChild(resultsOutput);
 const answerPhotos = document.getElementById("answerPhotos");
 
 answerPhotos.innerHTML = "";
@@ -341,75 +406,3 @@ window.addEventListener("load", function() {
         alert("OCR engine failed to load.");
     }
 });
-document.getElementById("testGemini").addEventListener("click", async function() {
-
-    const output = document.getElementById("geminiResult");
-
-    output.textContent = "Connecting to Gemini...";
-
-    try {
-        const response = await fetch(
-            "http://127.0.0.1:5000/ask-gemini",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    prompt: `
-You are an exam evaluator.
-
-Question: What is photosynthesis?
-Maximum marks: 3
-
-Answer key:
-Photosynthesis is the process by which green plants use sunlight,
-carbon dioxide and water to produce glucose and oxygen.
-
-Student answer:
-Plants make their food using sunlight.
-
-Evaluate the student's answer.
-
-Award partial marks fairly.
-
-Return valid JSON only.
-Do not use Markdown or code fences.
-Do not write anything before or after the JSON object.
-{
-  "marks_awarded": 0,
-  "maximum_marks": 3,
-  "reason": "Explain the marking briefly",
-  "needs_review": false
-}
-`
-            })
-        });
-          
-        
-
-
-
-        const data = await response.json();
-
-        if (!response.ok) {
-    throw new Error(data.error || "Gemini request failed");
-}
-
-const grade = JSON.parse(data.answer);
-
-output.textContent =
-    "Marks: " + grade.marks_awarded + "/" + grade.maximum_marks +
-    "\nReason: " + grade.reason +
-    "\nNeeds review: " + grade.needs_review;
-        
-
-    } catch (error) {
-        output.textContent = "Error: " + error.message;
-    }
-
-});
-
-
-
-
