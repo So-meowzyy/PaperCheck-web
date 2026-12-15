@@ -8,9 +8,8 @@ const checkBtn = document.getElementById("checkBtn");
 const result = document.getElementById("result");
 const changeDocumentsBtn = document.getElementById("changeDocumentsBtn");
 const documentStatus = document.getElementById("documentStatus");
-changeDocumentsBtn.addEventListener("click", function() {
-    savedQuestionPaper = [];
-    savedAnswerKey = [];
+let savedQuestionPaper = [];
+let savedAnswerKey = [];
     const DB_NAME = "PaperCheckDB";
 const STORE_NAME = "documents";
 
@@ -84,7 +83,7 @@ async function restoreDocuments() {
 }
 
 window.addEventListener("load", restoreDocuments);
-
+    changeDocumentsBtn.addEventListener("click", function(){
     questionPaper.value = "";
     answerKey.value = "";
 
@@ -92,8 +91,6 @@ window.addEventListener("load", restoreDocuments);
 
     questionPaper.click();
 });
-let savedQuestionPaper = [];
-let savedAnswerKey = [];
 
 // Display uploaded image previews
 function showImages(input, title) {
