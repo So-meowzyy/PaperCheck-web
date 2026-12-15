@@ -24,10 +24,17 @@
             <h2>1. Upload Answer Key</h2>
             <p>Upload the correct answers or marking scheme.</p>
             <input type="file" id="answerKey" accept="image/*" multiple>
-
-
             <button id="keyOcrBtn" type="button">Read Answer Key</button>
         </section>
+        <section class="upload-box">
+    <h2>Saved Class Documents</h2>
+    <p id="documentStatus">No documents saved yet.</p>
+
+    <button id="changeDocumentsBtn" type="button">
+        Change Question Paper & Answer Key
+    </button>
+        </section>
+        
 
         <section class="upload-box">
             <h2>2. Upload Student Answer Sheet</h2>
@@ -49,11 +56,9 @@
 
     <label for="gradingMode">Checking mode:</label>
 
-    <select id="gradingMode">
-        <option value="objective">Objective</option>
-        <option value="subjective">Subjective</option>
-        <option value="mixed">Mixed</option>
-    </select>
+<select id="gradingMode">
+    <option value="subjective">Subjective</option>
+</select>
 </section>
 
         <button id="checkBtn">Check Answers</button>
