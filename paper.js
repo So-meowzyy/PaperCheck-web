@@ -11,6 +11,79 @@ const documentStatus = document.getElementById("documentStatus");
 changeDocumentsBtn.addEventListener("click", function() {
     savedQuestionPaper = [];
     savedAnswerKey = [];
+    const DB_NAME = "PaperCheckDB";
+const STORE_NAME = "documents";
+
+function openDocumentDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+
+        request.onupgradeneeded = function() {
+            const db = request.result;
+            db.createObjectStore(STORE_NAME);
+        };
+
+        request.onsuccess = function() {
+            resolve(request.result);
+        };
+
+        request.onerror = function() {
+            reject(request.error);
+        };
+    });
+}
+
+async function saveDocuments() {
+    const db = await openDocumentDB();
+
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+
+        store.put(savedQuestionPaper, "questionPaper");
+        store.put(savedAnswerKey, "answerKey");
+
+        transaction.oncomplete = function() {
+            db.close();
+            resolve();
+        };
+
+        transaction.onerror = function() {
+            db.close();
+            reject(transaction.error);
+        };
+    });
+}
+
+async function restoreDocuments() {
+    try {
+        const db = await openDocumentDB();
+
+        const transaction = db.transaction(STORE_NAME, "readonly");
+        const store = transaction.objectStore(STORE_NAME);
+
+        const questionRequest = store.get("questionPaper");
+        const answerRequest = store.get("answerKey");
+
+        transaction.oncomplete = function() {
+            savedQuestionPaper = questionRequest.result || [];
+            savedAnswerKey = answerRequest.result || [];
+
+            updateDocumentStatus();
+            db.close();
+        };
+
+        transaction.onerror = function() {
+            db.close();
+            console.error("Could not restore documents.");
+        };
+
+    } catch (error) {
+        console.error("Storage error:", error);
+    }
+}
+
+window.addEventListener("load", restoreDocuments);
 
     questionPaper.value = "";
     answerKey.value = "";
@@ -72,24 +145,17 @@ function updatePreviews() {
 questionPaper.addEventListener("change", function() {
     savedQuestionPaper = Array.from(questionPaper.files);
     updateDocumentStatus();
+    saveDocuments().catch(error => console.error("Save error:", error));
 });
 
 answerKey.addEventListener("change", function() {
     savedAnswerKey = Array.from(answerKey.files);
     updatePreviews();
     updateDocumentStatus();
+    saveDocuments().catch(error => console.error("Save error:", error));
 });
 
-questionPaper.addEventListener("change", function() {
-    savedQuestionPaper = Array.from(questionPaper.files);
-    updateDocumentStatus();
-});
 
-answerKey.addEventListener("change", function() {
-    savedAnswerKey = Array.from(answerKey.files);
-    updatePreviews();
-    updateDocumentStatus();
-});
 
 answerSheet.addEventListener("change", updatePreviews);
 
