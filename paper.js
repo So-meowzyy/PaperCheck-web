@@ -6,6 +6,21 @@ const totalMarks = document.getElementById("totalMarks");
 const gradingMode = document.getElementById("gradingMode");
 const checkBtn = document.getElementById("checkBtn");
 const result = document.getElementById("result");
+const changeDocumentsBtn = document.getElementById("changeDocumentsBtn");
+const documentStatus = document.getElementById("documentStatus");
+changeDocumentsBtn.addEventListener("click", function() {
+    savedQuestionPaper = [];
+    savedAnswerKey = [];
+
+    questionPaper.value = "";
+    answerKey.value = "";
+
+    documentStatus.textContent = "Select a new question paper and answer key.";
+
+    questionPaper.click();
+});
+let savedQuestionPaper = [];
+let savedAnswerKey = [];
 
 // Display uploaded image previews
 function showImages(input, title) {
@@ -42,22 +57,53 @@ function updatePreviews() {
             showImages(answerSheet, "Student Answer Sheets")
         );
     }
+    function updateDocumentStatus() {
+    if (savedQuestionPaper.length > 0 && savedAnswerKey.length > 0) {
+        documentStatus.textContent = "Question paper and answer key saved!";
+    } else if (savedQuestionPaper.length > 0) {
+        documentStatus.textContent = "Question paper saved. Select the answer key.";
+    } else if (savedAnswerKey.length > 0) {
+        documentStatus.textContent = "Answer key saved. Select the question paper.";
+    } else {
+        documentStatus.textContent = "No documents saved yet.";
+    }
 }
 
-answerKey.addEventListener("change", updatePreviews);
+questionPaper.addEventListener("change", function() {
+    savedQuestionPaper = Array.from(questionPaper.files);
+    updateDocumentStatus();
+});
+
+answerKey.addEventListener("change", function() {
+    savedAnswerKey = Array.from(answerKey.files);
+    updatePreviews();
+    updateDocumentStatus();
+});
+
+questionPaper.addEventListener("change", function() {
+    savedQuestionPaper = Array.from(questionPaper.files);
+    updateDocumentStatus();
+});
+
+answerKey.addEventListener("change", function() {
+    savedAnswerKey = Array.from(answerKey.files);
+    updatePreviews();
+    updateDocumentStatus();
+});
+
 answerSheet.addEventListener("change", updatePreviews);
 
 
 // Send photographs to Flask
 checkBtn.addEventListener("click", async function() {
-    if (questionPaper.files.length === 0) {
+    if (savedQuestionPaper.length === 0) {
     alert("Upload the question paper first!");
     return;
-}
+    }
 
-    if (answerKey.files.length === 0) {
-        alert("Upload the answer key first!");
-        return;
+    if (savedAnswerKey.length === 0) {
+    alert("Upload the answer key first!");
+    return;
     }
 
     if (answerSheet.files.length === 0) {
@@ -70,13 +116,11 @@ checkBtn.addEventListener("click", async function() {
         return;
     }
 
-    const formData = new FormData();
-
-    for (let file of answerKey.files) {
+    for (let file of savedAnswerKey) {
     formData.append("answerKey", file);
 }
 
-for (let file of questionPaper.files) {
+for (let file of savedQuestionPaper) {
     formData.append("questionPaper", file);
 }
 
